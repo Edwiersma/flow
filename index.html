@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi Pong</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 600px;
+        }
+        
+        canvas {
+            border: 2px solid #fff;
+            background-color: #000;
+        }
+        
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        h1 {
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+        }
+        
+        .menu-option {
+            font-size: 24px;
+            margin: 10px 0;
+            padding: 10px 20px;
+            cursor: pointer;
+        }
+        
+        .menu-option.selected {
+            background-color: #fff;
+            color: #000;
+        }
+        
+        .menu-label {
+            display: inline-block;
+            width: 250px;
+        }
+        
+        .menu-value {
+            display: inline-block;
+            width: 100px;
+            text-align: right;
+        }
+        
+        .controls-info {
+            font-size: 14px;
+            margin-top: 20px;
+            text-align: center;
+            max-width: 600px;
+        }
+        
+        .ready-check {
+            font-size: 36px;
+            margin: 20px 0;
+        }
+        
+        .player-ready {
+            color: #0f0;
+            font-weight: bold;
+        }
+        
+        .countdown {
+            font-size: 96px;
+            margin: 20px 0;
+        }
+        
+        .score-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            color: #888;
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        .game-controls-display {
+            margin: 15px 0;
+        }
+        
+        .player-controls {
+            margin: 5px 0;
+            font-size: 14px;
+        }
+        
+        .start-btn {
+            margin-top: 30px;
+            font-size: 28px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        
+        <!-- DOS Style Menu -->
+        <div id="menu" class="overlay-content">
+            <h1>Multi Pong</h1>
+            
+            <div id="menu-content">
+                <div class="menu-option" id="opt-players" onclick="selectOption('players')">
+                    <span class="menu-label">Number of Players:</span>
+                    <span class="menu-value" id="val-players">2</span>
+                    <span class="menu-label" style="text-align: left;">←→</span>
+                </div>
+                
+                <div class="menu-option" id="opt-ai" onclick="selectOption('ai')">
+                    <span class="menu-label">Number of AI:</span>
+                    <span class="menu-value" id="val-ai">2</span>
+                    <span class="menu-label" style="text-align: left;">←→</span>
+                </div>
+                
+                <div class="menu-option" id="opt-difficulty" onclick="selectOption('difficulty')">
+                    <span class="menu-label">AI Difficulty:</span>
+                    <span class="menu-value" id="val-difficulty">Medium</span>
+                    <span class="menu-label" style="text-align: left;">←→</span>
+                </div>
+                
+                <div class="menu-option" id="opt-speed" onclick="selectOption('speed')">
+                    <span class="menu-label">Starting Speed:</span>
+                    <span class="menu-value" id="val-speed">5</span>
+                    <span class="menu-label" style="text-align: left;">←→</span>
+                </div>
+                
+                <div class="menu-option" id="opt-paddlesize" onclick="selectOption('paddlesize')">
+                    <span class="menu-label">Paddle Size:</span>
+                    <span class="menu-value" id="val-paddlesize">3</span>
+                    <span class="menu-label" style="text-align: left;">←→</span>
+                </div>
+                
+                <div class="menu-option" id="opt-maxscore" onclick="selectOption('maxscore')">
+                    <span class="menu-label">Max Score:</span>
+                    <span class="menu-value" id="val-maxscore">9</span>
+                    <span class="menu-label" style="text-align: left;">←→</span>
+                </div>
+                
+                <div class="menu-option start-btn" id="opt-start" onclick="startGame()">
+                    <span class="menu-label">Start</span>
+                    <span class="menu-value">→</span>
+                </div>
+            </div>
+            
+            <div class="controls-info" id="controls-info">
+                <div class="game-controls-display" id="game-controls">
+                    Press UP/DOWN to navigate, LEFT/RIGHT to select
+                </div>
+            </div>
+        </div>
+        
+        <!-- Controls Display -->
+        <div id="controls-display" class="overlay-content hidden">
+            <h1>Game Controls</h1>
+            <div id="controls-list"></div>
+            <div class="ready-check">Press any assigned control to be READY</div>
+        </div>
+        
+        <!-- Ready Check -->
+        <div id="ready-check" class="overlay-content hidden">
+            <h1>Ready Check</h1>
+            <div id="ready-list"></div>
+            <div class="ready-check">Waiting for all players...</div>
+        </div>
+        
+        <!-- Countdown -->
+        <div id="countdown" class="overlay-content hidden">
+            <div class="countdown" id="countdown-value">3</div>
+        </div>
+        
+        <!-- Game Over -->
+        <div id="game-over" class="overlay-content hidden">
+            <h1 id="winner-text">Player 1 Wins!</h1>
+            <div class="menu-option" onclick="returnToMenu()">Return to Menu</div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
