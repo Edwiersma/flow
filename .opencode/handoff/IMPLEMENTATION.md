@@ -141,8 +141,8 @@
 ## 11. Git Evidence
 
 - Branch: master
-- Commit hash: 3bb097cbb6b9ce4f76f10145f983f1a07fce942a
-- Diff reference: git show 3bb097c
+- Commit hash: 257bd797543d0aa5962cb0c1ed2e4a5d487f4807
+- Diff reference: git show 257bd79
 - Working tree clean: YES
 
 ## 12. Architectural Review Handoff
