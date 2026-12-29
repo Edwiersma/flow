@@ -5,7 +5,7 @@ model: ollama/qwen3-coder-next:latest
 
 FLOW status:
 
-!`powershell -NoProfile -File C:/Users/edwiersma/.config/opencode/flow/scripts/flow.ps1 -Action Status`
+!`& "$env:USERPROFILE\.config\opencode\flow\scripts\flow.ps1" -Action Status`
 
 If the status shows an error, report it and stop. If `DesignStatus` is not `READY_FOR_REVIEW`, report the current status and stop.
 

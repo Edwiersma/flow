@@ -5,11 +5,11 @@ model: ollama/qwen3-coder-next:latest
 
 FLOW status:
 
-!`powershell -NoProfile -File C:/Users/edwiersma/.config/opencode/flow/scripts/flow.ps1 -Action Status`
+!`& "$env:USERPROFILE\.config\opencode\flow\scripts\flow.ps1" -Action Status`
 
 If the status shows an error, report it and stop. If `Git` is `NO_GIT`, explain that pushing needs a Git repository and a remote, and that existing work must then go through `/flow-revise`, `/flow-review` and `/flow-approve`. Then stop.
 
-Read `.opencode/flow/AGENTS.md` once for the shared rules. You are the Developer. Execute only the PUSH phase.
+Read `.opencode/flow/AGENTS.md` once for the shared rules. You are the Coder. Execute only the PUSH phase.
 
 The push guard makes every safety check. Never run `git push` yourself, and never amend, rebase, reset or force push.
 

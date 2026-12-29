@@ -13,7 +13,7 @@ $ErrorActionPreference = "Stop"
 
 $ArchitectName = "FLOW Architect (AI)"
 $ArchitectModel = "ollama/qwen3-vl:30b-a3b-thinking"
-$DeveloperModel = "ollama/qwen3-coder-next:latest"
+$CoderModel = "ollama/qwen3-coder-next:latest"
 $Controller = Join-Path $PSScriptRoot "flow.ps1"
 $Today = Get-Date -Format "yyyy-MM-dd"
 $Utf8 = [Text.UTF8Encoding]::new($false)
@@ -133,7 +133,7 @@ try {
             Set-Field $design $approval "User approval reference" "Approved by the user in /flow-finalize on $Today"
 
             $handoff = "14. Handoff"
-            Set-Field $design $handoff "Developer model" $DeveloperModel
+            Set-Field $design $handoff "Coder model" $CoderModel
             Set-Field $design $handoff "Implementation entry point" "See 11. Implementation Plan" -OnlyIfEmpty
             Set-Field $design $handoff "Required dependencies" "See 5. Technical Decisions" -OnlyIfEmpty
             Set-Field $design $handoff "Required tests" "See 10. Acceptance Criteria" -OnlyIfEmpty
@@ -146,7 +146,7 @@ try {
             Set-Field $implementation $control "Project" (Find-Field $design $control "Project").Value
             Set-Field $implementation $control "Design revision" $revision
             Set-Field $implementation $control "Approved design reference" "DESIGN.md, revision $revision"
-            Set-Field $implementation $control "Developer" $DeveloperModel
+            Set-Field $implementation $control "Coder" $CoderModel
             Set-Field $implementation $authorization "Finalized design verified" "YES"
             Set-Field $implementation $authorization "User authorization recorded" "YES"
             Set-Field $implementation $authorization "Authorization reference" "Approved by the user in /flow-finalize on $Today"

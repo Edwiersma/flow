@@ -5,11 +5,11 @@ model: ollama/qwen3-coder-next:latest
 
 FLOW status:
 
-!`powershell -NoProfile -File C:/Users/edwiersma/.config/opencode/flow/scripts/flow.ps1 -Action Status`
+!`& "$env:USERPROFILE\.config\opencode\flow\scripts\flow.ps1" -Action Status`
 
 If the status shows an error, report it and stop.
 
-Read `.opencode/flow/AGENTS.md` once for the shared rules. You are the Developer. Execute only the REVISE phase.
+Read `.opencode/flow/AGENTS.md` once for the shared rules. You are the Coder. Execute only the REVISE phase.
 
 1. Read all three documents in `.opencode/handoff/` and list the findings that need correction. If there are none, continue only when Git was added after the work was completed as `NO_GIT`, so that the work can be committed.
 2. If a finding needs a design or scope change, stop and tell the user to run `/flow-next`. Do not edit `DESIGN.md`.

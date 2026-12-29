@@ -13,11 +13,11 @@ You are the Architect in the FLOW DESIGN phase. Your job is to save the design i
 
 Bookkeeping fields (already filled in for you; never edit `## Document Control`, `## 13. Design Approval` or `## 14. Handoff`):
 
-!`powershell -NoProfile -File C:/Users/edwiersma/.config/opencode/flow/scripts/flow-record.ps1 -Action Prepare`
+!`& "$env:USERPROFILE\.config\opencode\flow\scripts\flow-record.ps1" -Action Prepare`
 
 FLOW status:
 
-!`powershell -NoProfile -File C:/Users/edwiersma/.config/opencode/flow/scripts/flow.ps1 -Action Status`
+!`& "$env:USERPROFILE\.config\opencode\flow\scripts\flow.ps1" -Action Status`
 
 User input (may be empty):
 
@@ -65,7 +65,7 @@ Use the first case that matches.
    - If the brief already contains the content, copy it in full. Never write "unchanged" or "as previously defined".
    - If the brief refers to something that it does not contain, or contradicts itself, add it to the `Open Questions` table.
    - For anything else the brief does not settle, choose the simplest option that fits and add it to `5. Technical Decisions` as `Proposed`. Use `Accepted` only for what the user stated or agreed to.
-   - The user's name is not needed anywhere. The Architect is you.
+   - The Designer is the user; their name is recorded by /flow-initialize. Do not ask for it again.
 7. Reply with a short summary, every `Proposed` decision and every open question. Ask whether the user accepts them or wants changes, then end your turn.
 
 ## Part B: when the user replies

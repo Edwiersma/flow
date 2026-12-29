@@ -8,7 +8,7 @@ Files change only when you call a tool; text in your reply saves nothing. Never 
 
 FLOW status:
 
-!`powershell -NoProfile -File C:/Users/edwiersma/.config/opencode/flow/scripts/flow.ps1 -Action Status`
+!`& "$env:USERPROFILE\.config\opencode\flow\scripts\flow.ps1" -Action Status`
 
 If the status shows an error, report it and stop.
 
@@ -20,7 +20,7 @@ Read `.opencode/flow/AGENTS.md` once for the shared rules. You are the Architect
 
    If it fails, report the error and stop.
 2. Read `DESIGN.md` and `IMPLEMENTATION.md` in `.opencode/handoff/`.
-3. Inspect the actual work, not only the Developer's summary:
+3. Inspect the actual work, not only the Coder's summary:
    - With `ENABLED`: inspect the diff of the recorded commit.
    - With `NO_GIT`: inspect every file listed under `Files Changed`. Missing Git is not a finding.
 4. Check requirement coverage, acceptance criteria, scope, configuration, tests, error handling and security.

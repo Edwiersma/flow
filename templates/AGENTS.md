@@ -1,6 +1,6 @@
 # FLOW: Shared Rules
 
-Version: 1.8
+Version: 2.0
 
 These rules apply to every FLOW phase. The invoked `/flow-*` command contains the complete procedure for its phase.
 
@@ -19,8 +19,9 @@ These rules apply to every FLOW phase. The invoked `/flow-*` command contains th
 
 ## Roles
 
-- Architect: design, review and approval.
-- Developer: initialization, finalization records, build, revision and push.
+- Designer: the human user. Provides the game idea, answers design questions and approves the design.
+- Architect: AI design assistant. Designs, reviews and approves.
+- Coder: coding model. Initialization, finalization records, build, revision and push.
 
 Each command sets its own model. Do not check or change it.
 

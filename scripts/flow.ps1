@@ -19,7 +19,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# FLOW controller - Version 1.6
+# FLOW controller - Version 2.0
 # Validates handoff documents against the design seal and the real Git state.
 # Read-only, except that SealDesign writes flow-state.json.
 # Never grants authorization or changes the Git repository.
@@ -72,21 +72,17 @@ function Assert-GitState([string]$Root, [string]$Commit, [string]$Branch) {
 
     $ErrorActionPreference = "Continue"
 
-    $head = & git -C $Root rev-parse --verify HEAD 2>$null
-    if ($LASTEXITCODE -ne 0) { throw "The Git repository has no commits yet." }
-    if ("$head".Trim() -ne $Commit) {
-        throw "Recorded commit $Commit is not the current HEAD ($("$head".Trim()))."
+    # The recorded commit must be HEAD or an ancestor of HEAD. Later commits
+    # (including bookkeeping) must not invalidate an in-flight review; only the
+    # push guard enforces HEAD == approved commit and a clean tree.
+    & git -C $Root merge-base --is-ancestor $Commit HEAD 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        throw "Recorded commit $Commit is not an ancestor of the current HEAD. Commit the reviewed work, record the commit, and review it again."
     }
 
     $current = & git -C $Root branch --show-current 2>$null
     if ("$current".Trim() -ne $Branch) {
         throw "Recorded branch '$Branch' is not the current branch '$("$current".Trim())'."
-    }
-
-    $dirty = @(& git -C $Root status --porcelain --untracked-files=all 2>$null)
-    if ($LASTEXITCODE -ne 0) { throw "Cannot read the Git working tree status." }
-    if ($dirty.Count -gt 0) {
-        throw "Working tree is not clean: $($dirty -join '; ')"
     }
 }
 
@@ -421,7 +417,7 @@ function Assert-Design([string]$Path, [switch]$Finalized) {
             $handoff = Get-Section $content "14. Handoff"
 
             foreach ($field in @(
-                "Developer model",
+                "Coder model",
                 "Implementation entry point",
                 "Required dependencies",
                 "Required tests",
@@ -464,7 +460,7 @@ function Assert-Implementation(
     $revision = Assert-Field $control "Design revision"
     $designReference = Assert-Field $control "Approved design reference"
 
-    $null = Assert-Field $control "Developer"
+    $null = Assert-Field $control "Coder"
 
     $authorization = Get-Section $content "1. Implementation Authorization"
 
@@ -505,7 +501,7 @@ function Assert-Implementation(
         Assert-Text (Get-Section $content "8. Security and Error Handling") "Security and Error Handling"
         Assert-Table (Get-Section $content "9. Outstanding Issues") "Outstanding Issues" -AllowNone
 
-        $completion = Get-Section $content "10. Developer Completion Report"
+        $completion = Get-Section $content "10. Coder Completion Report"
 
         foreach ($field in @(
             "Implementation summary",
@@ -536,10 +532,10 @@ function Assert-Implementation(
         $reviewHandoff = Get-Section $content "12. Architectural Review Handoff"
 
         if ((Get-Field $reviewHandoff "Ready for review") -ne "YES") {
-            throw "Developer has not declared readiness for review."
+            throw "Coder has not declared readiness for review."
         }
 
-        $null = Assert-Field $reviewHandoff "Developer declaration"
+        $null = Assert-Field $reviewHandoff "Coder declaration"
         $null = Assert-Field $reviewHandoff "Review instructions" -AllowNone
         $null = Assert-Field $reviewHandoff "Evidence locations"
     }

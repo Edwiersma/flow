@@ -9,11 +9,39 @@ param(
 $ErrorActionPreference = "Stop"
 
 # ------------------------------------------------------------
-# GLOBAL PATHS
+# SELF-INSTALL
+# This repository is the source of truth for the FLOW scripts and
+# templates. Running this script installs or refreshes the global
+# copy, so a first run on a new machine needs no prior installation.
 # ------------------------------------------------------------
 
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$RepoScripts = Join-Path $RepoRoot "scripts"
+$RepoTemplates = Join-Path $RepoRoot "templates"
+
+if (-not (Test-Path -LiteralPath $RepoScripts -PathType Container)) {
+    throw "FLOW repository scripts directory is missing: $RepoScripts"
+}
+
 $FlowRoot = Join-Path $env:USERPROFILE ".config\opencode\flow"
+$GlobalScripts = Join-Path $FlowRoot "scripts"
 $TemplateRoot = Join-Path $FlowRoot "templates"
+$GlobalCommands = Join-Path $env:USERPROFILE ".config\opencode\commands"
+
+New-Item -ItemType Directory -Force -Path $GlobalScripts, $TemplateRoot | Out-Null
+
+# Skip copying when this script already runs from the global install.
+$RunningFromGlobal = $true
+if ((Split-Path -LiteralPath $PSScriptRoot).TrimEnd('\') -ne $GlobalScripts.TrimEnd('\')) {
+    $RunningFromGlobal = $false
+    Get-ChildItem -LiteralPath $RepoScripts -Filter *.ps1 -File | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $GlobalScripts $_.Name) -Force
+    }
+}
+
+if (-not $RunningFromGlobal) {
+    Copy-Item -Path (Join-Path $RepoTemplates "*") -Destination $TemplateRoot -Recurse -Force
+}
 
 # ------------------------------------------------------------
 # PROJECT VALIDATION
@@ -24,17 +52,7 @@ if (-not (Test-Path -LiteralPath $ProjectPath -PathType Container)) {
 }
 
 $ProjectRoot = (Resolve-Path -LiteralPath $ProjectPath).Path
-$GlobalRootPath = Join-Path $env:USERPROFILE ".config\opencode"
-
-if (-not (Test-Path -LiteralPath $GlobalRootPath -PathType Container)) {
-    throw "Global OpenCode configuration directory is missing."
-}
-
-$GlobalRoot = (Resolve-Path -LiteralPath $GlobalRootPath).Path
-$ControllerPath = Join-Path $FlowRoot "scripts\flow.ps1"
-if (-not (Test-Path -LiteralPath $ControllerPath -PathType Leaf)) {
-    throw "Required global FLOW controller is missing: $ControllerPath"
-}
+$GlobalRoot = (Resolve-Path -LiteralPath (Join-Path $env:USERPROFILE ".config\opencode")).Path
 
 # Git is optional and can be added later. Only the push phase requires it.
 $GitEnabled = $false
@@ -201,6 +219,13 @@ Write-Host ""
 Write-Host "Existing project files will be preserved."
 Write-Host "An outdated .opencode\flow\AGENTS.md will be updated, keeping the old copy."
 Write-Host "A FLOW reference will be appended to root AGENTS.md if needed."
+if (-not $RunningFromGlobal) {
+    Write-Host "The global FLOW scripts and templates will be refreshed from the repository."
+}
+if ($GitEnabled) {
+    Write-Host "The project .gitignore will list the FLOW churn files, and tracked churn files will be untracked."
+}
+Write-Host "FLOW commands will be copied from $GlobalCommands into .opencode\commands."
 Write-Host "The activation marker will be created after successful verification."
 Write-Host ""
 
@@ -290,6 +315,23 @@ else {
 }
 
 # ------------------------------------------------------------
+# SYNC FLOW COMMANDS FROM THE GLOBAL INSTALL
+# The global commands folder is the source of truth for the
+# project. The user copies refactored commands there once; this
+# script never pushes repository commands to the global folder.
+# ------------------------------------------------------------
+
+$ProjectCommands = Join-Path $OpenCodeDirectory "commands"
+New-Item -ItemType Directory -Force -Path $ProjectCommands | Out-Null
+
+$GlobalCommandFiles = @(Get-ChildItem -LiteralPath $GlobalCommands -Filter "flow-*.md" -File -ErrorAction SilentlyContinue)
+
+foreach ($commandFile in $GlobalCommandFiles) {
+    Copy-Item -LiteralPath $commandFile.FullName -Destination (Join-Path $ProjectCommands $commandFile.Name) -Force
+    $Created.Add("$ProjectCommands\$($commandFile.Name)")
+}
+
+# ------------------------------------------------------------
 # VERIFY ALL FILES BEFORE ACTIVATION
 # ------------------------------------------------------------
 
@@ -327,32 +369,51 @@ if ($Missing.Count -gt 0) {
 }
 
 # ------------------------------------------------------------
-# CONFIGURE GIT EXCLUDES (ONLY WHEN THE PROJECT USES GIT)
+# CONFIGURE PROJECT GITIGNORE (ONLY WHEN THE PROJECT USES GIT)
+# The churn files change every cycle, so they must not be tracked.
+# DESIGN.md stays tracked: it is the authorized design record.
 # ------------------------------------------------------------
 
 if ($GitEnabled) {
-    $GitExcludePath = (& git -C $ProjectRoot rev-parse --git-path info/exclude).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $GitExcludePath) { throw "Cannot resolve Git exclude file." }
-    if (-not [IO.Path]::IsPathRooted($GitExcludePath)) {
-        $GitExcludePath = Join-Path $ProjectRoot $GitExcludePath
-    }
-    # Exclude paths are relative to the repository root, which may be a parent folder.
-    $GitPrefix = "$(& git -C $ProjectRoot rev-parse --show-prefix)".Trim()
-    $GitExcludeEntries = @(
-        "$GitPrefix.opencode/handoff/IMPLEMENTATION.md",
-        "$GitPrefix.opencode/handoff/RELEASE-REVIEW.md"
+    $GitignorePath = Join-Path $ProjectRoot ".gitignore"
+    $GitignoreEntries = @(
+        ".opencode/handoff/IMPLEMENTATION.md",
+        ".opencode/handoff/RELEASE-REVIEW.md",
+        ".opencode/flow-state.json",
+        ".opencode/flow.enabled"
     )
-    $ExistingExclude = ""
-    if (Test-Path -LiteralPath $GitExcludePath -PathType Leaf) {
-        $ExistingExclude = Get-Content -LiteralPath $GitExcludePath -Raw
-    } else {
-        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $GitExcludePath) | Out-Null
+
+    $ExistingIgnore = @()
+    if (Test-Path -LiteralPath $GitignorePath -PathType Leaf) {
+        $ExistingIgnore = @(Get-Content -LiteralPath $GitignorePath)
     }
-    foreach ($Entry in $GitExcludeEntries) {
-        if ($ExistingExclude -notmatch [regex]::Escape($Entry)) {
-            Add-Content -LiteralPath $GitExcludePath -Value $Entry -Encoding UTF8
+
+    $MissingIgnore = @($GitignoreEntries | Where-Object { $ExistingIgnore -notcontains $_ })
+
+    if ($MissingIgnore.Count) {
+        $IgnoreText = ($ExistingIgnore + $MissingIgnore) -join "`r`n"
+        [System.IO.File]::WriteAllText(
+            $GitignorePath,
+            $IgnoreText + "`r`n",
+            [System.Text.UTF8Encoding]::new($false)
+        )
+        $Created.Add("$GitignorePath (added: $($MissingIgnore -join ', '))")
+    }
+
+    # Untrack churn files that were committed before .gitignore existed.
+    # This only removes them from the index; the working files stay.
+    $ErrorActionPreference = "Continue"
+    foreach ($Entry in $GitignoreEntries) {
+        $Tracked = & git -C $ProjectRoot ls-files -- $Entry 2>$null
+        if ("$Tracked".Trim()) {
+            & git -C $ProjectRoot rm --cached --quiet -- $Entry 2>$null
+            if ($LASTEXITCODE -ne 0) {
+                throw "Failed to untrack $Entry. Run 'git rm --cached $Entry' manually."
+            }
+            $Created.Add("Untracked from Git index: $Entry")
         }
     }
+    $ErrorActionPreference = "Stop"
 }
 
 # ------------------------------------------------------------
@@ -414,6 +475,13 @@ Write-Host ""
 Write-Host "FLOW INITIALIZATION SUCCESSFUL" -ForegroundColor Green
 Write-Host "Project: $ProjectRoot"
 Write-Host "Activation: FLOW_ENABLED=true"
+
+if ($GlobalCommandFiles.Count) {
+    Write-Host "Commands: $($GlobalCommandFiles.Count) flow command(s) synced from the global install"
+}
+else {
+    Write-Host "Commands: NONE (copy the refactored flow-*.md commands to $GlobalCommands, then run /flow-initialize again)" -ForegroundColor Yellow
+}
 
 if ($GitEnabled) {
     Write-Host "Git: ENABLED"

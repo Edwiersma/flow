@@ -7,7 +7,7 @@ Files change only when you call a tool; text in your reply saves nothing. Never 
 
 FLOW status:
 
-!`powershell -NoProfile -File C:/Users/edwiersma/.config/opencode/flow/scripts/flow.ps1 -Action Status`
+!`& "$env:USERPROFILE\.config\opencode\flow\scripts\flow.ps1" -Action Status`
 
 If the status shows an error, report it and stop. If `ReviewStatus` is not `READY_FOR_APPROVAL`, report the current status and stop.
 

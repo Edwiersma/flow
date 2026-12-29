@@ -6,7 +6,7 @@
 - Project:
 - Design revision:
 - Approved design reference:
-- Developer:
+- Coder:
 
 ## 1. Implementation Authorization
 
@@ -17,7 +17,7 @@
 
 ## 2. Design Understanding
 
-[Developer summary of the approved design, requirements, constraints, and acceptance criteria.]
+[Coder summary of the approved design, requirements, constraints, and acceptance criteria.]
 
 ## 3. Implementation Plan
 
@@ -57,7 +57,7 @@ Distinguish tests actually executed from tests merely planned.
 | Issue | Severity | Impact | Resolution |
 |---|---|---|---|
 
-## 10. Developer Completion Report
+## 10. Coder Completion Report
 
 - Implementation summary:
 - Requirements completed:
@@ -78,7 +78,7 @@ Distinguish tests actually executed from tests merely planned.
 ## 12. Architectural Review Handoff
 
 - Ready for review: NO
-- Developer declaration:
+- Coder declaration:
 - Review instructions:
 - Evidence locations:
 
