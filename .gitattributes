@@ -1,0 +1,4 @@
+﻿# Normalize line endings: store LF in the repository; check out
+# per platform (Windows git defaults to CRLF in the working tree).
+* text=auto
+
