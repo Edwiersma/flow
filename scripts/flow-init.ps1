@@ -18,6 +18,7 @@ $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $RepoScripts = Join-Path $RepoRoot "scripts"
 $RepoTemplates = Join-Path $RepoRoot "templates"
+$RepoCommands = Join-Path $RepoRoot "commands"
 
 if (-not (Test-Path -LiteralPath $RepoScripts -PathType Container)) {
     throw "FLOW repository scripts directory is missing: $RepoScripts"
@@ -26,6 +27,7 @@ if (-not (Test-Path -LiteralPath $RepoScripts -PathType Container)) {
 $FlowRoot = Join-Path $env:USERPROFILE ".config\opencode\flow"
 $GlobalScripts = Join-Path $FlowRoot "scripts"
 $TemplateRoot = Join-Path $FlowRoot "templates"
+$GlobalCommandsFolder = Join-Path $FlowRoot "commands"
 $GlobalCommands = Join-Path $env:USERPROFILE ".config\opencode\commands"
 
 New-Item -ItemType Directory -Force -Path $GlobalScripts, $TemplateRoot | Out-Null
@@ -36,6 +38,12 @@ if ((Split-Path -LiteralPath $PSScriptRoot).TrimEnd('\') -ne $GlobalScripts.Trim
     $RunningFromGlobal = $false
     Get-ChildItem -LiteralPath $RepoScripts -Filter *.ps1 -File | ForEach-Object {
         Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $GlobalScripts $_.Name) -Force
+    }
+    if (Test-Path -LiteralPath $RepoCommands -PathType Container) {
+        New-Item -ItemType Directory -Force -Path $GlobalCommandsFolder | Out-Null
+        Get-ChildItem -LiteralPath $RepoCommands -Filter *.md -File | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $GlobalCommandsFolder $_.Name) -Force
+        }
     }
 }
 
@@ -480,7 +488,10 @@ if ($GlobalCommandFiles.Count) {
     Write-Host "Commands: $($GlobalCommandFiles.Count) flow command(s) synced from the global install"
 }
 else {
-    Write-Host "Commands: NONE (copy the refactored flow-*.md commands to $GlobalCommands, then run /flow-initialize again)" -ForegroundColor Yellow
+    Write-Host "Commands: NONE - no flow-*.md commands found in $GlobalCommands." -ForegroundColor Yellow
+    Write-Host "  Run the linker once to create them (needs Developer Mode or an elevated shell):" -ForegroundColor Yellow
+    Write-Host "    & `"$env:USERPROFILE\.config\opencode\flow\scripts\flow-commands.ps1`"" -ForegroundColor Yellow
+    Write-Host "  Then run /flow-initialize again for this project." -ForegroundColor Yellow
 }
 
 if ($GitEnabled) {
