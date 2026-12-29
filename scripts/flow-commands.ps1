@@ -29,6 +29,30 @@ param(
 $ErrorActionPreference = "Stop"
 
 # ------------------------------------------------------------
+# SYMLINK CAPABILITY PROBE
+# Creating symbolic links can require elevation or Developer Mode.
+# Probe once, up front, so a blocked run never touches existing files.
+# ------------------------------------------------------------
+
+function Test-SymlinkCapability {
+    $probeDir = Join-Path $env:TEMP ("flow-symlink-probe-" + [guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $probeDir -ErrorAction Stop | Out-Null
+    try {
+        $probeSource = Join-Path $probeDir "source.txt"
+        $probeLink = Join-Path $probeDir "link.txt"
+        Set-Content -LiteralPath $probeSource -Value "probe" -ErrorAction Stop
+        New-Item -ItemType SymbolicLink -Path $probeLink -Value $probeSource -ErrorAction Stop | Out-Null
+        return $true
+    }
+    catch {
+        return $false
+    }
+    finally {
+        Remove-Item -LiteralPath $probeDir -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+# ------------------------------------------------------------
 # DERIVE PATHS FROM THE SCRIPT'S OWN LOCATION
 # ------------------------------------------------------------
 
@@ -38,9 +62,9 @@ $ConfigRoot = Split-Path -Parent $FlowRoot      # its parent: the OpenCode confi
 
 $FlowLeaf = Split-Path -Leaf $FlowRoot
 if ($FlowLeaf -notmatch '^flow$') {
-    Write-Warning ("The folder containing 'scripts' is named '{0}', not 'flow'. " +
+    Write-Warning (("The folder containing 'scripts' is named '{0}', not 'flow'. " +
         "Commands will still be linked from its parent '{1}', but normally you " +
-        "clone this repository as a folder named 'flow'.") -f $FlowLeaf, $ConfigRoot
+        "clone this repository as a folder named 'flow'.") -f $FlowLeaf, $ConfigRoot)
 }
 
 $SourceCommands = Join-Path $FlowRoot "commands"
@@ -53,6 +77,15 @@ if (-not (Test-Path -LiteralPath $SourceCommands -PathType Container)) {
 $CommandFiles = @(Get-ChildItem -LiteralPath $SourceCommands -File)
 if ($CommandFiles.Count -eq 0) {
     throw "No command files found in: $SourceCommands"
+}
+
+if (-not (Test-SymlinkCapability)) {
+    Write-Host ""
+    Write-Host "ERROR: symbolic links cannot be created from this session." -ForegroundColor Red
+    Write-Host "Enable Developer Mode (Settings > Privacy & security > For developers)"
+    Write-Host "or run this script from an elevated shell, then run it again."
+    Write-Host "No files were changed."
+    exit 1
 }
 
 if (-not (Test-Path -LiteralPath $TargetCommands -PathType Container)) {
@@ -85,8 +118,8 @@ foreach ($file in $CommandFiles) {
             }
             if (-not $Force) {
                 $conflicts++
-                Write-Warning ("'{0}' is a symbolic link pointing elsewhere; " +
-                    "re-run with -Force to replace it." -f $file.Name)
+                Write-Warning (("'{0}' is a symbolic link pointing elsewhere; " +
+                    "re-run with -Force to replace it.") -f $file.Name)
                 continue
             }
             Remove-Item -LiteralPath $target -Force
@@ -94,8 +127,8 @@ foreach ($file in $CommandFiles) {
         else {
             if (-not $Force) {
                 $conflicts++
-                Write-Warning ("'{0}' already exists and is not a symbolic link; " +
-                    "re-run with -Force to replace it." -f $file.Name)
+                Write-Warning (("'{0}' already exists and is not a symbolic link; " +
+                    "re-run with -Force to replace it.") -f $file.Name)
                 continue
             }
             Remove-Item -LiteralPath $target -Force -Recurse
